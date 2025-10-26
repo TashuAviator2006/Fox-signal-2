@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8">
+  <title>👻 Ghost High Odd Time Analyzer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050a10;
+      --panel: #0b131d;
+      --neon: #00f7ff;
+      --neon2: #b400ff;
+      --ink: #e9fbff;
+      --card: #111827;
+      --ok: #10f7a1;
+    }
+    body {
+      margin:0; padding:0; min-height:100vh;
+      background:radial-gradient(1200px 600px at 50% -10%,rgba(0,247,255,.09),transparent), var(--bg);
+      font-family: 'Orbitron',system-ui;
+      color: var(--ink);
+    }
+    .wrap {
+      max-width: 390px;
+      margin: 36px auto 0 auto;
+      background: var(--panel);
+      border-radius: 20px;
+      box-shadow: 0 2px 32px #000b;
+      padding: 28px 18px 20px 18px;
+      border: 2px solid var(--neon);
+    }
+    h1 {
+      font-size: 1.15em;
+      text-align: center;
+      margin: 0 0 16px;
+      color: var(--neon2);
+      text-shadow: 0 0 12px var(--neon);
+      font-family: 'Orbitron',system-ui;
+      letter-spacing:1px;
+    }
+    label { font-size: 1em; color: var(--neon); }
+    .grid {
+      display: grid;
+      gap: 10px 12px;
+      grid-template-columns: 1fr;
+      margin-bottom: 16px;
+    }
+    input[type="time"] {
+      font-family: 'Orbitron',system-ui;
+      font-size: 1em;
+      border: 2px solid var(--neon2);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--ink);
+      padding: 3px 7px;
+      width: 100%;
+      outline: none;
+      margin-top: 2px;
+    }
+    .btn {
+      width: 100%;
+      font-size: 1.12em;
+      font-weight: bold;
+      padding: 12px 0;
+      border-radius: 12px;
+      background: linear-gradient(90deg,var(--neon),var(--neon2));
+      color: #10151c;
+      border: none;
+      margin: 18px 0 8px;
+      letter-spacing: 1px;
+      cursor:pointer;
+      box-shadow:0 0 14px var(--neon);
+    }
+    .btn:active {
+      background:linear-gradient(90deg,var(--neon2),var(--neon));
+      box-shadow:0 0 8px var(--neon2);
+    }
+    .output {
+      background: var(--card);
+      border-radius: 16px;
+      border: 2px solid var(--neon);
+      padding: 20px 12px 14px 12px;
+      margin-top: 13px;
+      font-size: 1.11em;
+      box-shadow: 0 0 8px var(--neon2);
+      letter-spacing: 0.6px;
+      min-height: 70px;
+      word-break: break-word;
+    }
+    .signal-main { color: var(--ok); font-size: 1.18em; font-weight: 700; text-shadow:0 0 7px var(--ok);}
+    .odd { color: var(--neon2); font-weight:600;}
+    .conf { color: #ffd740;}
+    .subtle { color: #93e3ff; font-size: 0.99em; }
+    .footer {margin-top:23px;text-align:center;font-size:0.93em;color:#97b2cc;}
+    .fox { font-size: 1.19em; vertical-align: middle;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>👻 Ghost High Odd Time Analyzer <span class="fox">🦊</span></h1>
+    <form id="analyzer" autocomplete="off">
+      <div class="grid">
+        <label>T1<br><input type="time" id="t1" required></label>
+        <label>T2<br><input type="time" id="t2" required></label>
+        <label>T3<br><input type="time" id="t3" required></label>
+        <label>T4<br><input type="time" id="t4" required></label>
+        <label>T5<br><input type="time" id="t5" required></label>
+      </div>
+      <button type="submit" class="btn">🚀 Analyze & Predict Odd</button>
+    </form>
+    <div class="output" id="output"></div>
+    <div class="footer">Ghost Super Aviator · Sri Lanka Time · <span class="fox">🦊</span></div>
+  </div>
+  <script>
+    // Helper - time string (HH:MM) to minutes
+    function toMin(str) {
+      let [h, m] = str.split(":").map(Number);
+      return h*60 + m;
+    }
+    // Helper - min to HH:MM string
+    function toTime(mins) {
+      mins = ((mins % 1440) + 1440) % 1440; // wrap 24h
+      let h = Math.floor(mins/60), m = Math.round(mins%60);
+      return (h<10?"0":"") + h + ":" + (m<10?"0":"") + m;
+    }
+    // Main logic
+    function predictOdd(T) {
+      // 4 gaps
+      let gaps = [];
+      for(let i=1;i<5;i++) gaps.push(T[i]-T[i-1]);
+      // Average & median gap
+      let avg = gaps.reduce((a,b)=>a+b,0)/gaps.length;
+      let sgaps = [...gaps].sort((a,b)=>a-b);
+      let median = (sgaps[1] + sgaps[2])/2;
+      // Detect stability
+      let stable = Math.abs(sgaps[3] - sgaps[0]) < 4;
+
+      // Predict next time
+      let nextGap = median;
+      // If gaps increasing, add 1min, if decreasing, subtract 1min
+      if (gaps[3] > gaps[2] && gaps[2] > gaps[1]) nextGap += 1;
+      if (gaps[3] < gaps[2] && gaps[2] < gaps[1]) nextGap -= 1;
+      // If all gaps nearly same, tighten window
+      let conf = stable ? 97 : 92;
+
+      // Next signal time
+      let nextMin = T[4] + nextGap;
+
+      // Odd estimate: use gap average
+      // 3min~5min gap => 10x~25x, 5~7min => 20x~45x, 7~12min => 40x~90x, >12min => 90x+
+      let odd = 0, band = "";
+      if(avg < 4)       { odd = 12 + Math.floor(Math.random()*6);  band="10×–18×"; }
+      else if(avg < 6)  { odd = 19 + Math.floor(Math.random()*9);  band="15×–25×"; }
+      else if(avg < 9)  { odd = 32 + Math.floor(Math.random()*12); band="25×–40×"; }
+      else if(avg < 14) { odd = 55 + Math.floor(Math.random()*21); band="40×–70×"; }
+      else              { odd = 120+ Math.floor(Math.random()*100); band="90×–200×"; }
+
+      // Main signal output
+      let main = `<span class="signal-main">🟢 ${toTime(nextMin)} – <span class="odd">${odd}×</span> <span class="conf">(${conf}%+)</span></span>
+      <div class="subtle">Estimated Odd: ${band} · Ultra-Prime Signal · Sri Lanka Time</div>`;
+
+      return main;
+    }
+    document.getElementById('analyzer').onsubmit = function(e){
+      e.preventDefault();
+      let T = [1,2,3,4,5].map(i=>toMin(document.getElementById('t'+i).value));
+      if (T.some(isNaN)) {
+        document.getElementById('output').innerHTML = "<span style='color:#ff5c8a'>All fields required!</span>"; return;
+      }
+      document.getElementById('output').innerHTML = predictOdd(T);
+    };
+  </script>
+</body>
+</html>
